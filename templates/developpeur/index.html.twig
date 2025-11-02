@@ -1,0 +1,317 @@
+{% extends 'base_dashboard.html.twig' %}
+
+{% block title %}Développeurs {% endblock %}
+
+{% block stylesheets %}
+    <style>
+        body { background: #F4F6F9; }
+        .card {
+            border-radius: 16px;
+            box-shadow: 0 2px 12px rgba(44,62,80,0.10);
+            background: #fff;
+            border: none;
+        }
+        .card-title {
+            font-size: 1.6rem;
+            color: #2C3E50;
+            font-weight: 700;
+            margin-bottom: 24px;
+        }
+        .table {
+            background: #fff;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        .table thead th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #2C3E50;
+            border-bottom: 2px solid #e5e5e5;
+        }
+        .table-hover tbody tr:hover {
+            background: #f1f5fa;
+        }
+        .btn {
+            border-radius: 6px;
+            font-weight: 600;
+            transition: background 0.18s, color 0.18s;
+        }
+        .btn-info, .btn-info:focus {
+            background: #18BC9C;
+            border: none;
+            color: #fff;
+        }
+        .btn-info:hover {
+            background: #149174;
+            color: #fff;
+        }
+        .btn-danger, .btn-danger:focus {
+            background: #e74c3c;
+            border: none;
+            color: #fff;
+        }
+        .btn-danger:hover {
+            background: #c0392b;
+            color: #fff;
+        }
+        .btn-outline-secondary {
+            border-radius: 50%;
+            width: 36px;
+            height: 36px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            border: 1.5px solid #d1d5db;
+            background: #f8f9fa;
+            color: #2C3E50;
+        }
+        .btn-outline-secondary:hover {
+            background: #e9ecef;
+            color: #007BFF;
+        }
+        .content-wrapper {
+            padding: 32px 0 0 0;
+        }
+        .search-bar {
+            margin-bottom: 18px;
+        }
+        .new {
+            background: #18BC9C;
+            color: #fff;
+            border: none;
+        }
+        .new:hover {
+            background: #149174;
+            color: #fff;
+        }
+        .modal-content {
+            border-radius: 14px;
+        }
+    </style>
+{% endblock %}
+
+{% block body %}
+<div class="content-wrapper">
+    <div class="row">
+        <div class="col-lg-12 grid-margin grid-margin-lg-0 stretch-card">
+            <div class="card">
+                <div class="card-body">
+                    <h2 class="card-title mb-4">Liste des Développeurs</h2>
+                    <div class="row mb-3 align-items-center">
+                        <div class="col-md-8 search-bar">
+                            {% include 'search/search.html.twig' with { 'form': form } %}
+                        </div>
+                        <div class="col-md-4 d-flex align-items-center justify-content-end">
+                            <button class="btn btn-info new d-inline-flex align-items-center gap-2 px-3 py-2 shadow-sm rounded-2" type="button">
+                                <i class="bi bi-plus-lg fs-5 d-flex align-items-center"></i>
+                                <span class="fw-semibold">Nouveau</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div id="global-table-container" class="table-responsive">
+                        {% include 'developpeur/_search_result.html.twig' with { 'developpeurs': developpeurs } %}
+                    </div>
+                    <div id="search-results" style="display:none;"></div>
+                    <div id="loading-spinner" class="text-center my-4" style="display: none;">
+                        <div class="spinner-border text-info" role="status">
+                            <span class="visually-hidden">Chargement...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Modal pop_up-->
+<div class="modal fade" id="developerModal" tabindex="-1" role="dialog" aria-labelledby="exampleModalCenterTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-md" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+                <h1 class="modal-title text-info w-100 text-center mb-4" id="name" style="display: none;"></h1>                  
+            <div class="modal-body">
+            </div>
+        </div>
+    </div>
+</div>
+<!-- modal de delete  -->
+
+{% include 'developpeur/delete.html.twig'  %}
+
+<!-- modal de show  -->
+<div class="modal" tabindex="-1" id="show" >
+    <div class="modal-dialog modal-lg"> 
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title text-info w-100 text-center mb-4" id="showModalTitle"></h5>
+            </div>
+            <div class="modal-body">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-info" data-dismiss="modal">Fermer</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Gestion combinée du formulaire de recherche et du tri AJAX en jQuery
+$(document).ready(function () {
+    function fetchDeveloppeurs() {
+        const searchValue = $('#search-form input[name="search"]').val();
+        const sortValue = $('#sort-select').val();
+        const $searchResultsContainer = $('#search-results');
+        const $globalTableContainer = $('#global-table-container');
+        const $loadingSpinner = $('#loading-spinner');
+        $loadingSpinner.show();
+        $globalTableContainer.hide();
+        $.ajax({
+            url: window.location.pathname,
+            type: 'GET',
+            data: { search: searchValue, sort: sortValue },
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            success: function (html) {
+                $searchResultsContainer.html(html).show();
+                $loadingSpinner.hide();
+            },
+            error: function (xhr, status, error) {
+                $globalTableContainer.show();
+                $searchResultsContainer.hide();
+                $loadingSpinner.hide();
+            }
+        });
+    }
+
+    // Recherche AJAX
+    $(document).on('submit', '#search-form', function (event) {
+        event.preventDefault();
+        fetchDeveloppeurs();
+    });
+
+    // Tri AJAX
+    $(document).on('change', '#sort-select', function () {
+        fetchDeveloppeurs();
+    });
+});
+
+//--------SCRIPT ADD  DEVELOPPEUR---------
+$(document).on('click', '.new', function () {
+      $('#name').hide();
+    $.ajax({
+        type: "GET",
+        url: "/developpeur/new",
+        cache: false,
+        success: function (data) {
+            // Injecter la réponse dans la modal
+            $('#developerModal .modal-body').html(data);
+            // Afficher la modal
+            $('#developerModal').modal('show');
+        },
+        error: function (e) {
+            console.error("Erreur lors du chargement :", e);
+        }
+    });
+});
+ 
+//--------SCRIPT  UPDATE DEVELOPPEUR---------
+$(document).on('click', '.update', function () {
+    let id = $(this).data('id');
+    let nom = $(this).data('nom');
+
+    console.log("ID récupéré :", id); // <-- pour voir si c'est vide
+    console.log("Nom récupéré :", nom);
+
+    if (!id) {
+        console.error("Aucun ID n’a été trouvé dans data-id !");
+        return;
+    }
+    $('#name').text("Modifier : " +nom).show();
+
+    $.ajax({
+        type: "GET",
+        url: "/developpeur/update/" +id ,
+        cache: false,
+        success: function (data) {
+            // Injecter la réponse dans la modal
+            $('#developerModal .modal-body').html(data);
+            // Afficher la modal
+            $('#developerModal').modal('show');
+        },
+        error: function (e) {
+            console.error("Erreur lors du chargement :", e);
+        }
+    });
+});
+
+//--------SCRIPT DELETE  DEVELOPPEUR---------
+$(document).on('click', '.delete', function () {
+    let id = $(this).data('id');
+    let nom = $(this).data('nom');
+
+    console.log("ID récupéré :", id); // <-- pour voir si c'est vide
+    console.log("Nom récupéré :", nom);
+
+    if (!id) {
+        console.error("Aucun ID n’a été trouvé dans data-id !");
+        return;
+    }
+    $('#deletemodal').text("Voulez-vous supprimer " + nom + " ? ");
+        $("#id_developpeur").val(id);
+    $('#delete-form').attr('action', '/developpeur/delete/' + id);
+    $('#developpeurModalDelete').modal('show');
+
+    $.ajax({
+        type: "GET",
+        url: "/developpeur/delete/"+id,
+        cache: false,
+        success: function (data) {
+            // Injecter la réponse dans la modal
+            $('#developpeurModalDelete .modal-body').html(data);
+            // Afficher la modal
+            $('#developpeurModalDelete').modal('show');
+        },
+        error: function (e) {
+            console.error("Erreur lors du chargement :", e);
+        }
+    });
+});
+
+//----------------SCRIPT SHOW DEVELOPPEUR-------------------
+$(document).on('click', '.show', function () {
+    let id = $(this).data('id');
+    let nom = $(this).data('nom');
+    console.log("ID récupéré :", id); // <-- pour voir si c'est vide
+    console.log("Nom récupéré :", nom);
+
+    if (!id) {
+        console.error("Aucun ID n’a été trouvé dans data-id !");
+        return;
+    }
+
+    $('#showModalTitle').text(nom);
+
+    $.ajax({
+        type: "GET",
+        url: "/developpeur/show/"+id,
+        cache: false,
+        success: function (data) {
+            // Injecter la réponse dans la modal
+            $('#show .modal-body').html(data);
+            // Afficher la modal
+            $('#show').modal('show');
+        },
+        error: function (e) {
+            console.error("Erreur lors du chargement :", e);
+        }
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,323 @@
+{% extends 'base_dashboard.html.twig' %}
+
+{% block title %}Tableau de bord {{appName}}{% endblock %}
+
+{% block stylesheets %}
+    <style>
+        body { background: #F4F6F9; }
+        .dashboard-container {
+            padding: 32px 0 0 0;
+        }
+        .dashboard-card, .visual-card {
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 2px 12px rgba(44,62,80,0.10);
+            border: none;
+            margin-bottom: 24px;
+        }
+        .dashboard-title {
+            font-size: 1.6rem;
+            color: #2C3E50;
+            font-weight: 700;
+            margin-bottom: 24px;
+        }
+        .dashboard-cards {
+            display: flex;
+            gap: 24px;
+            margin-bottom: 32px;
+            flex-wrap: wrap;
+        }
+        .dashboard-card {
+            flex: 1 1 200px;
+            padding: 24px 18px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-width: 200px;
+            transition: box-shadow 0.2s;
+        }
+        .dashboard-card:hover {
+            box-shadow: 0 4px 16px rgba(44, 62, 80, 0.13);
+        }
+        .dashboard-card .icon {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        .dashboard-card .label {
+            font-size: 1.1rem;
+            color: #888;
+        }
+        .dashboard-card .value {
+            font-size: 2.2rem;
+            font-weight: bold;
+            color: #2C3E50;
+        }
+        .visuals-row-nickel {
+            display: flex;
+            gap: 32px;
+            justify-content: center;
+            align-items: stretch;
+            margin: 0 0 24px 0;
+            flex-wrap: wrap;
+        }
+        .visual-card {
+            padding: 24px 18px 18px 18px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-width: 220px;
+            max-width: 320px;
+            flex: 1 1 260px;
+            margin-bottom: 12px;
+            transition: box-shadow 0.2s;
+        }
+        .visual-card:hover {
+            box-shadow: 0 6px 24px rgba(44,62,80,0.16);
+        }
+        .visual-title {
+            font-size: 1.15rem;
+            font-weight: 600;
+            color: #2C3E50;
+            margin-bottom: 18px;
+            text-align: center;
+        }
+        .progress-label {
+            font-size: 1rem;
+            color: #555;
+            margin-bottom: 4px;
+        }
+        @media (max-width: 991px) {
+            .dashboard-cards, .visuals-row-nickel {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .dashboard-card, .visual-card {
+                max-width: 100%;
+                min-width: 0;
+                margin-bottom: 18px;
+            }
+        }
+    </style>
+{% endblock %}
+
+{% block body %}
+    <div class="content-wrapper dashboard-container">
+        <div class="card p-4">
+            <h1 class="dashboard-title">Tableau de bord</h1>
+            <div class="dashboard-cards">
+                <div class="dashboard-card">
+                    <span class="icon"><i class="mdi mdi-folder-outline" style="color:#2D6BC5;"></i></span>
+                    <span class="label">Projets</span>
+                    <span class="value">{{ projets|length }}</span>
+                </div>
+                <div class="dashboard-card">
+                    <span class="icon"><i class="mdi mdi-account-multiple-outline" style="color:#007BFF;"></i></span>
+                    <span class="label">Développeurs</span>
+                    <span class="value">{{ developpeurs|length }}</span>
+                </div>
+                <div class="dashboard-card">
+                    <span class="icon"><i class="mdi mdi-cogs" style="color:#004080;"></i></span>
+                    <span class="label">Technologies</span>
+                    <span class="value">{{ technologies|length }}</span>
+                </div>
+                <div class="dashboard-card">
+                    <span class="icon"><i class="mdi mdi-server" style="color:#7D3C98;"></i></span>
+                    <span class="label">Hébergements</span>
+                    <span class="value">{{ hebergements|length }}</span>
+                </div>
+            </div>
+            <div class="visuals-row-nickel">
+                <div class="visual-card">
+                    <div class="visual-title">Répartition globale</div>
+                    <canvas id="pieChart" width="180" height="180"></canvas>
+                </div>
+                <div class="visual-card">
+                    <div class="visual-title">Répartition par barres</div>
+                    <canvas id="barChart" width="240" height="180"></canvas>
+                </div>
+                <div class="visual-card">
+                    <div class="visual-title">Progression par entité</div>
+                    <div class="w-100" style="max-width:260px; margin:0 auto;">
+                        {% set total = projets|length + developpeurs|length + technologies|length + hebergements|length %}
+                        {% if total > 0 %}
+                            <div class="progress mb-2" style="height: 22px;">
+                                <div class="progress-bar bg-primary" role="progressbar" style="width: {{ (projets|length * 100) / total }}%" aria-valuenow="{{ projets|length }}" aria-valuemin="0" aria-valuemax="100"></div>
+                            </div>
+                            <div class="progress-label mb-1">Projets <span class="float-end">{{ (projets|length * 100) / total | round(1) }}%</span></div>
+                            <div class="progress mb-2" style="height: 22px;">
+                                <div class="progress-bar bg-info" role="progressbar" style="width: {{ (developpeurs|length * 100) / total }}%" aria-valuenow="{{ developpeurs|length }}" aria-valuemin="0" aria-valuemax="100"></div>
+                            </div>
+                            <div class="progress-label mb-1">Développeurs <span class="float-end">{{ (developpeurs|length * 100) / total | round(1) }}%</span></div>
+                            <div class="progress mb-2" style="height: 22px;">
+                                <div class="progress-bar bg-success" role="progressbar" style="width: {{ (technologies|length * 100) / total }}%" aria-valuenow="{{ technologies|length }}" aria-valuemin="0" aria-valuemax="100"></div>
+                            </div>
+                            <div class="progress-label mb-1">Technologies <span class="float-end">{{ (technologies|length * 100) / total | round(1) }}%</span></div>
+                            <div class="progress mb-2" style="height: 22px;">
+                                <div class="progress-bar bg-purple" style="background-color:#7D3C98 !important;" role="progressbar" style="width: {{ (hebergements|length * 100) / total }}%" aria-valuenow="{{ hebergements|length }}" aria-valuemin="0" aria-valuemax="100"></div>
+                            </div>
+                            <div class="progress-label">Hébergements <span class="float-end">{{ (hebergements|length * 100) / total | round(1) }}%</span></div>
+                        {% else %}
+                            <div class="text-center text-muted py-4">
+                                <p>Aucune donnée disponible</p>
+                                <p>Créez des projets, développeurs, technologies et hébergements pour voir les statistiques</p>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            <div class="card p-4 mt-4">
+                <h2 class="dashboard-title" style="font-size:1.3rem;">Évolution mensuelle des projets</h2>
+                <canvas id="evolutionProjetsChart" height="80"></canvas>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+    <script>
+        $(function() {
+            'use strict';
+            var total = {{ projets|length + developpeurs|length + technologies|length + hebergements|length }};
+            
+            // Vérifier si des données existent
+            if (total > 0) {
+                var doughnutPieData = {
+                    datasets: [{
+                    data: [
+                        {{ projets|length }},
+                        {{ developpeurs|length }},
+                        {{ technologies|length }},
+                        {{ hebergements|length }},
+                    ],
+                    backgroundColor: [
+                        '#2D6BC5',
+                        '#007BFF',
+                        '#004080',
+                        '#7D3C98',
+                    ],
+                    borderColor: [
+                        '#2D6BC5',
+                        '#007BFF',
+                        '#004080',
+                        '#7D3C98',
+                    ],
+                    }],
+                    labels: [
+                    'Projets',
+                    'Développeurs',
+                    'Technologies',
+                    'Hébergements'
+                    ]
+                };
+            var doughnutPieOptions = {
+                responsive: false,
+                animation: {
+                animateScale: true,
+                animateRotate: true
+                },
+                plugins: {
+                    legend: { display: false }
+                }
+            };
+            if (window.Chart) {
+                if (document.getElementById("pieChart")) {
+                    var pieChartCanvas = document.getElementById("pieChart").getContext("2d");
+                    var pieChart = new Chart(pieChartCanvas, {
+                        type: 'pie',
+                        data: doughnutPieData,
+                        options: doughnutPieOptions
+                    });
+                }
+                if (document.getElementById("barChart")) {
+                    var barChartCanvas = document.getElementById("barChart").getContext("2d");
+                    var barChart = new Chart(barChartCanvas, {
+                        type: 'bar',
+                        data: {
+                            labels: ['Projets', 'Développeurs', 'Technologies', 'Hébergements'],
+                            datasets: [{
+                                label: 'Répartition',
+                                data: [
+                                    {{ projets|length }},
+                                    {{ developpeurs|length }},
+                                    {{ technologies|length }},
+                                    {{ hebergements|length }},
+                                ],
+                                backgroundColor: [
+                                    '#2D6BC5',
+                                    '#007BFF',
+                                    '#004080',
+                                    '#7D3C98',
+                                ],
+                                borderWidth: 1
+                            }]
+                        },
+                        options: {
+                            indexAxis: 'y',
+                            responsive: false,
+                            plugins: {
+                                legend: { display: false }
+                            },
+                            scales: {
+                                x: {
+                                    beginAtZero: true,
+                                    max: total,
+                                    ticks: { font: { size: 13 } }
+                                },
+                                y: {
+                                    ticks: { font: { size: 13 } }
+                                }
+                            }
+                        }
+                    });
+                }
+                // Evolution mensuelle des projets
+                if (document.getElementById("evolutionProjetsChart")) {
+                    var ctx = document.getElementById("evolutionProjetsChart").getContext("2d");
+                    var evolutionLabels = {{ evolutionProjetsLabels|json_encode|raw }};
+                    var evolutionData = {{ evolutionProjetsValues|json_encode|raw }};
+                    var evolutionChart = new Chart(ctx, {
+                        type: 'line',
+                        data: {
+                            labels: evolutionLabels,
+                            datasets: [{
+                                label: 'Projets créés',
+                                data: evolutionData,
+                                borderColor: '#2D6BC5',
+                                backgroundColor: 'rgba(45,107,197,0.08)',
+                                fill: true,
+                                tension: 0.3,
+                                pointRadius: 4,
+                                pointBackgroundColor: '#2D6BC5',
+                                pointBorderColor: '#fff',
+                                pointHoverRadius: 6
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            plugins: {
+                                legend: { display: false }
+                            },
+                            scales: {
+                                x: {
+                                    title: { display: true, text: 'Mois' },
+                                    ticks: { font: { size: 13 } }
+                                },
+                                y: {
+                                    beginAtZero: true,
+                                    title: { display: true, text: 'Nouveaux projets' },
+                                    ticks: { font: { size: 13 } }
+                                }
+                            }
+                        }
+                    });
+                }
+            }
+            } else {
+                // Afficher un message quand il n'y a pas de données
+                console.log('Aucune donnée disponible pour les graphiques');
+            }
+        });
+    </script>
+{% endblock %}
+
+
